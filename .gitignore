@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.python-version-local
+
+# uv
+.uv/
+
+# Models (downloaded separately; large)
+models/
+
+# Session output (audio + transcripts; private)
+sessions/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Tests
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

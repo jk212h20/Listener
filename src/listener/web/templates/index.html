@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <title>Listener</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="beat" class="beat" aria-hidden="true"></div>
+
+  <!-- Mobile sidebar toggle (visible <640px) -->
+  <button id="sidebar-toggle" class="sidebar-toggle" type="button"
+          aria-label="toggle sessions list" aria-expanded="false">
+    <span class="hamburger" aria-hidden="true"></span>
+  </button>
+
+  <aside id="sidebar" class="sidebar" aria-label="sessions">
+    <header class="sidebar-header">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <span class="logo-name">Listener</span>
+      </div>
+      <button id="btn-new" class="btn-new" type="button">+ New Session</button>
+    </header>
+
+    <!-- New-session form (hidden until + New is clicked) -->
+    <form id="new-form" class="new-form" hidden>
+      <label class="field">
+        <span class="field-label">Label</span>
+        <input id="new-label" type="text" placeholder="e.g. team standup"
+               autocomplete="off" maxlength="80">
+      </label>
+      <label class="field">
+        <span class="field-label">Model</span>
+        <select id="new-model">
+          <option value="small">small (fast)</option>
+          <option value="medium" selected>medium (balanced)</option>
+          <option value="large-v3">large-v3 (best, slower)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">
+          Speakers <span class="field-hint">(optional, exact count)</span>
+        </span>
+        <input id="new-speakers" type="number" min="1" max="20" step="1"
+               placeholder="auto" autocomplete="off" inputmode="numeric">
+      </label>
+      <label class="field-check">
+        <input id="new-live-diarize" type="checkbox">
+        <span>Live diarization (slower, can drop audio)</span>
+      </label>
+      <div class="form-actions">
+        <button type="button" id="btn-cancel-new" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">Start</button>
+      </div>
+    </form>
+
+    <ul id="sessions-list" class="sessions-list" role="list"></ul>
+  </aside>
+
+  <main id="main" class="main">
+
+    <!-- Top bar: only renders for live/paused/finalizing/review states -->
+    <header id="topbar" class="topbar" hidden>
+      <div class="session-meta">
+        <span id="session-label" class="session-label">—</span>
+        <span class="session-sep">·</span>
+        <span id="session-elapsed" class="session-elapsed">00:00:00</span>
+        <span id="diar-mode" class="diar-mode" hidden></span>
+      </div>
+      <div class="topbar-right">
+        <span id="model-name" class="model-name">—</span>
+        <span id="status" class="status status-disconnected">○ disconnected</span>
+      </div>
+    </header>
+
+    <!-- Idle state: empty hint -->
+    <section id="idle-screen" class="idle-screen" hidden>
+      <div class="idle-card">
+        <div class="idle-icon">●</div>
+        <h1>Ready</h1>
+        <p>Start a new session, or pick a past one from the sidebar.</p>
+        <button id="btn-new-idle" class="btn-primary btn-lg" type="button">
+          + New Session
+        </button>
+      </div>
+    </section>
+
+    <!-- Live state: meter, speakers, ticker, transcript, controls -->
+    <section id="live-view" class="live-view" hidden>
+      <section class="meter-row" aria-label="microphone level">
+        <div class="meter-wrap">
+          <div id="meter-bar" class="meter-bar"></div>
+          <div id="meter-peak" class="meter-peak"></div>
+        </div>
+        <div id="meter-readout" class="meter-readout">—</div>
+        <div class="controls" role="toolbar" aria-label="session controls">
+          <button id="btn-pause" class="ctrl ctrl-pause" type="button"
+                  aria-label="pause" title="Pause (space)">
+            <span class="ctrl-icon ctrl-icon-pause" aria-hidden="true"></span>
+            <span class="ctrl-icon ctrl-icon-play"  aria-hidden="true"></span>
+            <span class="ctrl-label"></span>
+          </button>
+          <button id="btn-stop" class="ctrl ctrl-stop" type="button"
+                  aria-label="stop" title="Stop and finalize">
+            <span class="ctrl-icon ctrl-icon-stop" aria-hidden="true"></span>
+            <span class="ctrl-label">Stop</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="speakers-strip" class="speakers-strip" aria-label="active speakers">
+        <span class="speakers-label">Active:</span>
+        <div id="speakers-list" class="speakers-list">
+          <span class="speakers-empty">no speakers detected yet</span>
+        </div>
+        <span id="speakers-note" class="speakers-note" hidden>
+          speakers will be identified when you stop the session
+        </span>
+      </section>
+
+      <section class="live-ticker" aria-label="live transcription">
+        <div id="ticker" class="ticker">
+          <span class="ticker-placeholder">waiting for speech…</span>
+        </div>
+      </section>
+
+      <div id="live-transcript-pane" class="transcript-pane">
+        <div id="live-transcript" aria-live="polite"></div>
+        <button id="jump-bottom" class="jump-bottom" hidden type="button"
+                aria-label="jump to latest">↓ latest</button>
+      </div>
+    </section>
+
+    <!-- Review state: past or just-finalized session -->
+    <section id="review-view" class="review-view" hidden>
+      <header class="review-header">
+        <div class="review-title">
+          <h2 id="review-label">—</h2>
+          <div class="review-meta">
+            <span id="review-when">—</span>
+            <span class="dot-sep">·</span>
+            <span id="review-duration">—</span>
+            <span class="dot-sep">·</span>
+            <span id="review-counts">—</span>
+            <span id="review-finalizing" class="review-finalizing" hidden>
+              <span class="spinner-sm"></span> diarizing speakers…
+            </span>
+          </div>
+        </div>
+        <div class="review-actions">
+          <a id="dl-txt"  class="btn-secondary"  hidden>.txt</a>
+          <a id="dl-json" class="btn-secondary"  hidden>.json</a>
+          <a id="dl-vtt"  class="btn-secondary"  hidden>.vtt</a>
+          <a id="dl-srt"  class="btn-secondary"  hidden>.srt</a>
+          <a id="dl-wav"  class="btn-secondary"  hidden>audio.wav</a>
+          <button id="btn-reveal" class="btn-secondary" type="button">
+            Open in Finder
+          </button>
+          <button id="btn-delete" class="btn-danger" type="button">Delete</button>
+        </div>
+      </header>
+      <div id="review-pane" class="transcript-pane review-pane">
+        <div id="review-transcript"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast notifications -->
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
